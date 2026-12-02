@@ -1,6 +1,6 @@
 - **Overview**
   - [Introduction](README.md)
-  - [Why Snowpack?](README.md#why-snowpack-the-lore)
+  - [Why Snowpack?](README.md#why-snowpack)
   - [Core Features](README.md#core-features)
   - [Operating Modes](README.md#operating-modes)
 

@@ -11,7 +11,7 @@ Snowpack is an opinionated, hermetic document compiler that turns standard GitHu
 
 ---
 
-## Why "Snowpack"? (The Lore)
+## Why "Snowpack"?
 
 > **snowpack** (`/ˈsnəʊ.pæk/`) — *noun:* The perennial mass of dense snow that accumulates in polar latitudes, compressed layer upon layer over seasons into an impenetrable, stratified geological formation.
 
