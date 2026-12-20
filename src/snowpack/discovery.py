@@ -76,9 +76,18 @@ def find_target_file(arg_path: str | None, base_dir: Path | str = ".") -> Path:
                 options.append(
                     (str(f), f"{icon} {f.name}", f"{f.stat().st_size:,} bytes")
                 )
-            chosen = ui.select(
-                "Multiple documents found. Select one to compile:", options
-            )
+            if hasattr(ui, "searchbox"):
+                chosen = ui.searchbox(
+                    title="Multiple documents found. Select one to compile:",
+                    options=options,
+                    placeholder="Type to filter documents...",
+                )
+                if chosen is None:
+                    sys.exit(0)
+            else:
+                chosen = ui.select(
+                    "Multiple documents found. Select one to compile:", options
+                )
             return Path(chosen)
         names = ", ".join(f.name for f in doc_files)
         if ui.is_agent:

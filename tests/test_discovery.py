@@ -58,3 +58,25 @@ def test_print_status_dashboard(tmp_path: Path, capsys):
     captured = capsys.readouterr()
     assert "SNOWPACK DOCUMENT & PRESENTATION COMPILER" in captured.out
     assert "input.md" in captured.out
+
+
+def test_find_target_file_interactive_uses_searchbox(tmp_path: Path, monkeypatch):
+    doc_a = tmp_path / "alpha.md"
+    doc_b = tmp_path / "beta.md"
+    doc_a.write_text("# Alpha", encoding="utf-8")
+    doc_b.write_text("# Beta", encoding="utf-8")
+
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    from snowpack.ui import ui
+
+    seen: list[str] = []
+
+    def fake_searchbox(title="Search", options=(), **kwargs):
+        seen.append(title)
+        return str(doc_b)
+
+    monkeypatch.setattr(ui, "searchbox", fake_searchbox)
+
+    found = find_target_file(None, base_dir=tmp_path)
+    assert found == doc_b
+    assert len(seen) == 1

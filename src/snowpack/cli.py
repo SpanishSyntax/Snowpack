@@ -54,12 +54,12 @@ __all__ = [
 ]
 
 
-def get_usage() -> str:
-    """Returns the Prism-styled help and usage guide matching Basecamp & Borealis, or compact agent guide."""
-    return ui.render_help(
-        tagline="Polyglot Document & Presentation Compiler (Typst + LaTeX)",
-        version=__version__,
-        usage=[
+def _help_kwargs() -> dict[str, Any]:
+    """Return canonical keyword arguments for Prism help rendering."""
+    return {
+        "tagline": "Polyglot Document & Presentation Compiler (Typst + LaTeX)",
+        "version": __version__,
+        "usage": [
             "snowpack [file] [options]",
             "snowpack build [file] [options]",
             "snowpack new [target] [options]",
@@ -67,14 +67,14 @@ def get_usage() -> str:
             "snowpack assemble [dir] [options]",
             "snowpack mcp",
         ],
-        commands=[
+        "commands": [
             ("build [file]", "Build PDF from Markdown, Typst, or LaTeX"),
             ("new [target]", "Scaffold a new document: report, slides, paper (.typ, .md, .tex)"),
             ("init [preset]", "Initialize complete Snowpack workspace with packages and starter doc"),
             ("assemble [dir]", "Assemble modular chapters into master Markdown"),
             ("mcp", "Run Model Context Protocol (MCP) stdio server"),
         ],
-        sections=[
+        "sections": [
             (
                 "Operating Modes",
                 [
@@ -84,7 +84,7 @@ def get_usage() -> str:
                 ],
             )
         ],
-        options=[
+        "options": [
             ("-A, --agent", "Compact machine/agent friendly output mode"),
             ("--json", "Structured JSON output mode"),
             ("--toon", "Token-Oriented Object Notation (TOON) output mode"),
@@ -106,7 +106,7 @@ def get_usage() -> str:
             ("-h, --help", "Show this help message and exit"),
             ("-V, -v, --version", "Show version information and exit"),
         ],
-        examples=[
+        "examples": [
             ("snowpack", "Interactive telemetry & documents dashboard"),
             ("snowpack new slides", "Scaffold modern 16:9 Typst presentation (slides.typ)"),
             ("snowpack new paper --format md", "Scaffold IEEE 2-column Markdown paper (paper.md)"),
@@ -116,7 +116,23 @@ def get_usage() -> str:
             ("snowpack deck.md -m slides -w", "Live watch 16:9 presentation"),
             ("snowpack main.typ -w", "Direct Typst compilation with live reload"),
         ],
-    )
+    }
+
+
+def get_usage() -> str:
+    """Returns the Prism-styled help and usage guide matching Basecamp & Borealis, or compact agent guide."""
+    return ui.render_help(**_help_kwargs())
+
+
+def _pick_fuzzy(
+    title: str,
+    options: Sequence[Any],
+    placeholder: str = "Type to filter...",
+) -> str | None:
+    """Fuzzy-pick an option with Prism v0.2 searchbox, falling back to ui.select."""
+    if hasattr(ui, "searchbox"):
+        return ui.searchbox(title=title, options=options, placeholder=placeholder)
+    return ui.select(title, options)
 
 
 USAGE = get_usage()
@@ -210,7 +226,13 @@ def _handle_new_cmd(rest: list[str]) -> int:
             )
             for t in avail
         ]
-        chosen = ui.select(f"Select {format_choice.upper()} template preset:", template_options)
+        chosen = _pick_fuzzy(
+            f"Select {format_choice.upper()} template preset:",
+            template_options,
+            placeholder="Type to filter templates...",
+        )
+        if chosen is None:
+            return 0
         mode, preset = chosen.split(":", 1)
 
         dest_dir = Path(args.directory).resolve()
@@ -395,7 +417,13 @@ def run_interactive_hub(docs: list[Path], user_cfg: dict[str, Any]) -> int:
             )
             for t in avail
         ]
-        chosen = ui.select(f"Select {fmt_choice.upper()} template preset:", template_options)
+        chosen = _pick_fuzzy(
+            f"Select {fmt_choice.upper()} template preset:",
+            template_options,
+            placeholder="Type to filter templates...",
+        )
+        if chosen is None:
+            return 0
         mode, preset = chosen.split(":", 1)
 
         dest_dir = Path(".").resolve()
@@ -448,7 +476,13 @@ def run_interactive_hub(docs: list[Path], user_cfg: dict[str, Any]) -> int:
             )
             for d in docs
         ]
-        chosen = ui.select("Select document to compile:", options)
+        chosen = _pick_fuzzy(
+            "Select document to compile:",
+            options,
+            placeholder="Type to filter documents...",
+        )
+        if chosen is None:
+            return 0
         ok = build_pdf(
             target_file=chosen,
             open_after=bool(user_cfg.get("open", False)),
@@ -548,7 +582,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     handle_color_args(raw_args)
 
     if any(a in ("-h", "--help", "help") for a in raw_args):
-        print(get_usage())
+        if hasattr(ui, "print_help"):
+            ui.print_help(**_help_kwargs())
+        else:
+            print(get_usage(), end="")
         return 0
 
     if ui.handle_version_arg(raw_args, __version__):
